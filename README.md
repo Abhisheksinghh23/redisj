@@ -3,7 +3,7 @@
 An in-memory data store written from scratch in Java 17 with no dependencies. It speaks RESP2 and implements the subset of Redis commands listed below, so `redis-cli`, `redis-benchmark` and Redis clients that use only those commands work against it. It is not a full Redis replacement.
 
 ```
-./build.sh
+sh build.sh
 java -cp out redisj.Server --port 6380 --appendonly data.aof --fsync everysec
 redis-cli -p 6380 set hello world
 ```
@@ -16,7 +16,7 @@ redis-cli -p 6380 set hello world
 - **Persistence:** append-only file with `always`, `everysec` and `no` fsync policies. Replies are sent only after the batch's AOF write (and fsync under `always`), so an acknowledged write survives `kill -9`. Expiries are logged as absolute times. On startup a torn final record from a crash is cut off. `BGREWRITEAOF` compacts the log from the live dataset and swaps it in atomically.
 
 ## Verification
-- `./run_tests.sh`: 32 tests, no framework. Parser (every split point, malformed input, 200k-input fuzz), glob, all command groups, expiry, 64 concurrent clients doing 128,000 INCRs on one key (exactly 128,000), 1,000 idle connections, AOF recovery, torn-tail recovery, rewrite, a 10 MB value, a client that never reads, and mid-pipeline disconnects.
+- `sh run_tests.sh`: 32 tests, no framework. Parser (every split point, malformed input, 200k-input fuzz), glob, all command groups, expiry, 64 concurrent clients doing 128,000 INCRs on one key (exactly 128,000), 1,000 idle connections, AOF recovery, torn-tail recovery, rewrite, a 10 MB value, a client that never reads, and mid-pipeline disconnects.
 - **Differential fuzz against real Redis 6.2.14** (`bench/diff_fuzz.py`): identical random command streams to both servers, every reply compared. 8 seeds x 40,000 commands = 320,000 commands, 0 differences after fixes. The fuzzer found two real bugs in this implementation (a stale TTL surviving when a list/hash/set emptied, and accepting non-canonical integers like `007`); both are fixed and have regression tests.
 - **Crash test:** `kill -9` during a stream of INCRs with `--fsync always`. The client's last acknowledged value was 30,810; after restart the value was 30,811 (the extra one was written but not yet acknowledged). No acknowledged write was lost.
 
