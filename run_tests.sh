@@ -1,2 +1,2 @@
 #!/bin/sh
-set -e; ./build.sh; java -cp out redisj.TestMain
+set -e; sh ./build.sh; java -cp out redisj.TestMain
