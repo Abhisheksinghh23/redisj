@@ -62,7 +62,7 @@ ex.forEach(([l,c])=>{const b=document.createElement('button');b.textContent=l;b.
   out('Loading the Java runtime (CheerpJ) and redisj...','m');
   try{
     await cheerpjInit({version:17});
-    const lib=await cheerpjRunLibrary('/app/redisj-demo.jar');
+    const lib=await cheerpjRunLibrary('/app'+location.pathname.replace(/[^/]*$/,'')+'redisj-demo.jar');
     Demo=await lib.redisj.Demo;
     out('redisj engine ready (command subset, in-memory, this tab only).','m');
     inp.disabled=false;inp.focus();
