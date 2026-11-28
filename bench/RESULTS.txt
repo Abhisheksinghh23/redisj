@@ -1,0 +1,2 @@
+Measured in a 1 vCPU sandbox, Redis 6.2.14 vs redisj. See README for the table and caveats.
+Differential fuzz: 8 seeds x 40000 commands, 0 diffs. kill -9 test: last acked 30810, recovered 30811.
