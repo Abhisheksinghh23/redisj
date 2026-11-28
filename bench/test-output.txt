@@ -1,0 +1,36 @@
+PASS parser: array command
+PASS parser: every split point of a command is 'incomplete' until the end
+PASS parser: inline command
+PASS parser: binary-safe bulk containing CRLF and NUL
+PASS parser: rejects bad lengths and missing terminators
+PASS parser: fuzz 200k random inputs never throw anything but ProtocolException
+PASS glob
+PASS strings, counters, errors
+PASS lists, hashes, sets, WRONGTYPE
+PASS pipelining: 50k commands in one write, replies in order
+PASS expiry: lazy + active, TTL/PTTL/PERSIST, SET EX/PX, overwrite clears TTL
+PASS concurrency: 64 clients x 2000 INCR on one key == exactly 128000 (atomic)
+PASS concurrency: per-client lists stay ordered while 32 clients interleave
+PASS concurrency: 1000 idle connections + traffic still served
+PASS AOF: data, lists, hashes, sets, TTL survive restart
+PASS AOF fsync=always: record is on disk before the reply arrives
+PASS AOF: torn tail (crash mid-write) is dropped, earlier data intact, appends continue cleanly
+PASS AOF rewrite: file shrinks, same dataset after restart, writes during/after still logged
+PASS protocol error: error reply then connection closed, server keeps serving others
+PASS slow client: command dribbled one byte at a time
+PASS large value (10MB) round-trips; client that never reads a huge reply doesn't stall others
+PASS client disconnect mid-pipeline leaves server healthy
+PASS regression: emptying a list/hash/set drops its TTL so a recreated key has none (found by differential fuzz)
+PASS regression: non-canonical integers rejected like Redis (007, -0, +5, ' 1')
+   (non-loopback addresses probed: true)
+PASS bind: listens on loopback only; a non-loopback local address is refused
+PASS limits: oversized bulk, huge arg count, endless inline line, bad framing all get an error and a closed connection
+PASS limits: exactly 64MB bulk accepted, 64MB+1 refused
+PASS AOF: mid-file corruption is NOT treated as a torn tail: startup refused, file byte-identical
+PASS AOF: incomplete final record of every length is a torn tail: truncated, earlier data kept
+PASS AOF rewrite atomicity: stale/partial .rewrite file from a crash is ignored and overwritten; live file intact
+fatal, shutting down: java.nio.channels.ClosedChannelException
+PASS AOF write failure: server stops serving instead of acknowledging non-durable writes
+PASS robustness: 150k random commands with hostile args never crash the server or leave it corrupted
+
+32 passed, 0 failed
