@@ -1,5 +1,7 @@
 # redisj
 
+**Live browser demo:** https://abhisheksinghh23.github.io/redisj/ . The real RESP parser and command engine (`Resp`, `Db`) running in your browser on CheerpJ, in memory. It has no socket server and no append-only file, which a browser cannot provide. Built from `Demo.java` and `web/` by the Pages workflow; page includes a "Built with CheerpJ" credit.
+
 An in-memory data store written from scratch in Java 17 with no dependencies. It speaks RESP2 and implements the subset of Redis commands listed below, so `redis-cli`, `redis-benchmark` and Redis clients that use only those commands work against it. It is not a full Redis replacement.
 
 ```
