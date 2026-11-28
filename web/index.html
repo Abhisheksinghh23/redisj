@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>redisj demo: Java Redis-protocol server engine running in your browser</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0f1216;color:#e6e9ee;font:15px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.5rem;margin:0 0 4px}a{color:#7cc4ff}
+.sub{color:#9aa4b2;margin:0 0 14px}
+.note{background:#1a2028;border:1px solid #2a3340;border-radius:8px;padding:10px 12px;margin:12px 0;font-size:.9rem;color:#c3cad5}
+#term{background:#0a0c0f;border:1px solid #2a3340;border-radius:8px;height:360px;overflow:auto;padding:10px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.c{color:#7cc4ff}.e{color:#ff8a80}.m{color:#7d8896}
+form{display:flex;gap:8px;margin-top:8px}
+input{flex:1;min-width:0;background:#0a0c0f;color:#e6e9ee;border:1px solid #2a3340;border-radius:6px;padding:10px;font:14px ui-monospace,Menlo,Consolas,monospace}
+button{background:#243447;color:#e6e9ee;border:1px solid #35506b;border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer}
+button:hover{background:#2d4258}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.row button{font-size:.82rem;padding:6px 9px}
+h2{font-size:1rem;margin:18px 0 4px}ul{margin:4px 0;padding-left:20px}
+footer{color:#7d8896;font-size:.8rem;margin-top:20px}
+</style></head><body><main>
+<h1>redisj</h1>
+<p class="sub">A from-scratch Redis-protocol server in Java. Its real RESP parser and command engine are running in this page. <a href="https://github.com/Abhisheksinghh23/redisj">Source on GitHub</a></p>
+<div class="note"><b>What this is:</b> redisj's compiled Java classes (<code>Resp</code> parser and <code>Db</code> command engine) running on the CheerpJ JVM-in-the-browser. Browsers cannot open TCP ports, so the socket server and append-only-file persistence are <b>not</b> part of this demo; each line you type goes through the same parser and command code the server uses. State lives in this tab only and is lost on reload. Nothing is sent to a server.</div>
+<div id="term" aria-live="polite"></div>
+<form id="f"><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type a command, e.g. SET greeting hello" disabled><button>Run</button></form>
+<div class="row" id="ex"></div>
+<h2>Supported commands (subset)</h2>
+<p style="color:#9aa4b2;margin:0">Strings (SET with EX/PX/NX/XX, GET, MSET, MGET, APPEND, INCR/DECR...), keys (DEL, EXISTS, TYPE, KEYS, EXPIRE, TTL, PERSIST...), lists (LPUSH, LPOP, LLEN, LINDEX, LRANGE...), hashes (HSET, HGET, HGETALL...), sets (SADD, SREM, SMEMBERS...), PING, ECHO, INFO, DBSIZE, FLUSHALL.</p>
+<h2>Limits, stated plainly</h2>
+<ul>
+<li>A command subset only: no MULTI, pub/sub, sorted sets, blocking operations, replication, RDB, auth, TLS or multiple databases. It is not a full Redis replacement.</li>
+<li>In the repo, the 440,000-command differential fuzz against real Redis 6.2.14 and the kill -9 durability test run against the server and append-only file on a normal machine, not in this page. Durability there is process-crash tested, not power-loss tested.</li>
+<li>No performance claim is made, and this page is not a benchmark.</li>
+</ul>
+<footer>Built with <a href="https://cheerpj.com">CheerpJ</a> (Community licence, free for non-commercial open-source demos). The CheerpJ runtime loads from its CDN on first visit and can take a few seconds.</footer>
+</main>
+<script src="https://cjrtnc.leaningtech.com/4.3/loader.js"></script>
+<script>
+const term=document.getElementById('term'),inp=document.getElementById('in');
+function out(t,cls){const d=document.createElement('div');if(cls)d.className=cls;d.textContent=t;term.appendChild(d);term.scrollTop=term.scrollHeight}
+// Parse a RESP reply into redis-cli style text
+function fmt(s){let i=0;
+  function line(){const j=s.indexOf('\r\n',i);const l=s.slice(i,j);i=j+2;return l}
+  function val(ind){const l=line(),t=l[0],r=l.slice(1);
+    if(t==='+')return r;if(t==='-')return '(error) '+r;if(t===':')return '(integer) '+r;
+    if(t==='$'){if(r==='-1')return '(nil)';const n=+r;const v=s.substr(i,n);i+=n+2;return JSON.stringify(v)}
+    if(t==='*'){if(r==='-1')return '(nil)';const n=+r;if(n===0)return '(empty array)';const a=[];for(let k=0;k<n;k++)a.push((k+1)+') '+val(ind));return a.join('\n')}
+    return l}
+  return val(0)}
+const hist=[];let hi=0,Demo=null;
+async function run(line){
+  if(!line.trim()||!Demo)return;out('> '+line,'c');hist.push(line);hi=hist.length;
+  try{const r=await Demo.run(line);const t=fmt(r);if(t!=='')out(t,t.startsWith('(error)')?'e':'')}catch(e){out('Error: '+e,'e')}
+}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();const v=inp.value;inp.value='';run(v)};
+inp.onkeydown=e=>{if(e.key==='ArrowUp'&&hi>0){hi--;inp.value=hist[hi];e.preventDefault()}else if(e.key==='ArrowDown'){hi=Math.min(hi+1,hist.length);inp.value=hist[hi]||''}};
+const ex=[['SET','SET greeting hello'],['GET','GET greeting'],['SET with expiry','SET temp 1 EX 60'],['TTL','TTL temp'],['INCR','INCR counter'],['List','RPUSH queue a b c'],['LRANGE','LRANGE queue 0 -1'],['Hash','HSET user name abhi'],['HGETALL','HGETALL user'],['KEYS','KEYS *'],['INFO','INFO']];
+const exd=document.getElementById('ex');
+ex.forEach(([l,c])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{run(c);inp.focus()};exd.appendChild(b)});
+(async()=>{
+  out('Loading the Java runtime (CheerpJ) and redisj...','m');
+  try{
+    await cheerpjInit({version:17});
+    const lib=await cheerpjRunLibrary('/app/redisj-demo.jar');
+    Demo=await lib.redisj.Demo;
+    out('redisj engine ready (command subset, in-memory, this tab only).','m');
+    inp.disabled=false;inp.focus();
+  }catch(e){out('Failed to load: '+e,'e')}
+})();
+</script></body></html>
